@@ -1,0 +1,58 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  # Cancels pending runs when a PR gets updated.
+  group: ${{ github.head_ref || github.run_id }}-${{ github.actor }}
+  cancel-in-progress: true
+permissions:
+  # Sets permission policy for `GITHUB_TOKEN`
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [stable, nightly]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Neovim (${{ matrix.version }})
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.version }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install emmylua_check
+        if: matrix.version == 'nightly'
+        uses: taiki-e/cache-cargo-install-action@v2
+        with:
+          tool: emmylua_check@0.25.1
+
+      - name: Install stylua
+        if: matrix.version == 'nightly'
+        uses: taiki-e/cache-cargo-install-action@v2
+        with:
+          tool: stylua@2.0.2
+
+      - name: Check formatting
+        if: matrix.version == 'nightly'
+        run: stylua --check .
+
+      - name: Run tests
+        run: nvim --headless --clean -l test/test_runner.lua
+
+      - name: Run type checks
+        if: matrix.version == 'nightly'
+        run: ./nvim.sh "$(command -v nvim)"
