@@ -16,8 +16,8 @@
 ---https://fekir.info/post/windows-paths-what-a-mess/#_windows-does-not-support-paths-with-did-i-really-test-them
 
 ---layer 1: API to combine pure and extern process dependencies.
-local l0_pure = require 'pathconv.l0_pure'
 local l0_proc = require 'pathconv.l0_proc'
+local l0_pure = require 'pathconv.l0_pure'
 
 local M = {}
 
@@ -30,13 +30,9 @@ local is_wsl = vim.fn.has 'wsl' == 1
 M.isSupported = function(p)
   if not p or p == '' then return true end
   -- \\?\..., \\.\..., \??\... (and forward-slash equivalents //?/..., //./..., /??/...)
-  if p:match '^[/\\][/\\][?.][/\\]' or p:match '^[/\\]%?%?[/\\]' then
-    return false
-  end
+  if p:match '^[/\\][/\\][?.][/\\]' or p:match '^[/\\]%?%?[/\\]' then return false end
   -- Drive-relative (C:foo) or device prefixes (DEV:), allowing only C:\, C:/, or bare C:
-  if p:match '^[^/\\]+:' and not p:match '^[A-Za-z]:[/\\]' and not p:match '^[A-Za-z]:$' then
-    return false
-  end
+  if p:match '^[^/\\]+:' and not p:match '^[A-Za-z]:[/\\]' and not p:match '^[A-Za-z]:$' then return false end
   return true
 end
 
@@ -45,9 +41,7 @@ end
 M.toPathM = function(p)
   local res = l0_pure.toPathM(p)
   if res then return res end
-  if is_win32unix then
-    return l0_proc.cygpath('-u', p)
-  end
+  if is_win32unix then return l0_proc.cygpath('-u', p) end
   return nil
 end
 

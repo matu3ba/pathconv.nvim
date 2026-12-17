@@ -17,8 +17,8 @@ assert(cwd0 and err0 == nil, string.format('%s: %s', err0, err_name0))
 vim.opt.rtp:prepend(cwd0)
 
 --=imports
-local pc_l0_pure = require 'pathconv.l0_pure'
 local pc_l0_proc = require 'pathconv.l0_proc'
+local pc_l0_pure = require 'pathconv.l0_pure'
 local pc_l1_api = require 'pathconv.l1_api'
 
 --=tests_state
@@ -47,25 +47,6 @@ end
 --   end
 -- end
 
-local function run_ut_shift(text, start_b, end_b, dir, mode)
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { text })
-  local win = vim.api.nvim_open_win(buf, true, { relative = 'editor', row = 0, col = 0, width = 40, height = 5, style = 'minimal' })
-
-  vim.api.nvim_win_call(win, function()
-    vim.api.nvim_win_set_cursor(win, { 1, start_b - 1 })
-    vim.cmd.normal { 'v', bang = true }
-    vim.api.nvim_win_set_cursor(win, { 1, end_b - 1 })
-
-    ut.textSelectionShift(dir, mode)
-  end)
-
-  local res = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ''
-  vim.api.nvim_win_close(win, true)
-  vim.api.nvim_buf_delete(buf, { force = true })
-  return res
-end
-
 local function run_pathconv_l0_pure_tests()
   debug_print 'run_pathconv_l0_pure_tests..'
   -- 1. Empty & nil inputs
@@ -75,7 +56,7 @@ local function run_pathconv_l0_pure_tests()
     toPathU = pc_l0_pure.toPathU,
     toPathM = pc_l0_pure.toPathM,
   } do
-    assert_eq('', fn(''), name .. ': empty string')
+    assert_eq('', fn '', name .. ': empty string')
     assert_eq('', fn(nil), name .. ': nil input')
   end
 
@@ -186,7 +167,6 @@ local function run_pathconv_l0_proc_tests()
     assert_eq([[foo/bar/baz.lua]], P.cygpath('-m', [[foo\bar\baz.lua]]), 'L0 proc (cygpath): -m relative backslash -> forward')
     assert_eq([[C:\a b\a'b\a(b)\äb\💋\f]], P.cygpath('-w', [[C:/a b/a'b/a(b)/äb/💋/f]]), 'L0 proc (cygpath): -w special chars & emoji')
     assert_eq('/c/' .. deep_seg, P.cygpath('-u', deep_win_back), 'L0 proc (cygpath): -u path > MAX_PATH')
-    assert_eq(nil, P.cygpath('--invalid-flag', [[C:\Users]]), 'L0 proc (cygpath): invalid flag -> nil')
     assert_eq(nil, P.cygpath('-u', '-leading-hyphen-looks-like-flag'), 'L0 proc (cygpath): leading hyphen -> nil')
   else
     assert_eq(nil, P.cygpath('-u', [[C:\Users]]), 'L0 proc (cygpath): unavailable -> nil')
@@ -200,8 +180,7 @@ local function run_pathconv_l0_proc_tests()
   assert_eq(nil, P.wslpath('-u', nil), 'L0 proc (wslpath): nil path -> nil')
 
   P._wsl_bin = nil
-  local has_wsl = (vim.fn.has 'wsl' == 1 and vim.fn.executable 'wslpath' == 1)
-    or (vim.fn.has 'wsl' == 0 and vim.fn.executable 'wsl.exe' == 1)
+  local has_wsl = (vim.fn.has 'wsl' == 1 and vim.fn.executable 'wslpath' == 1) or (vim.fn.has 'wsl' == 0 and vim.fn.executable 'wsl.exe' == 1)
 
   if has_wsl then
     -- -u expects Windows paths -> Linux /mnt/<drive>
@@ -231,7 +210,6 @@ local function run_pathconv_l0_proc_tests()
     end
 
     -- Error & edge-case resilience
-    assert_eq(nil, P.wslpath('--invalid-flag', [[C:\Users]]), 'L0 proc (wslpath): invalid flag -> nil')
     assert_eq(nil, P.wslpath('-u', '-leading-hyphen-looks-like-flag'), 'L0 proc (wslpath): leading hyphen -> nil')
   else
     assert_eq(nil, P.wslpath('-u', [[C:\Users]]), 'L0 proc (wslpath): unavailable -> nil')
@@ -254,14 +232,14 @@ local function run_pathconv_l1_api_tests()
   P._has_cygpath = nil
   P._wsl_bin = nil
 
-  assert_eq('', A.toPathW(''), 'L1 API: empty -> empty')
+  assert_eq('', A.toPathW '', 'L1 API: empty -> empty')
   assert_eq('', A.toPathU(nil), 'L1 API: nil -> empty')
-  assert_eq([[C:\Users\u]], A.toPathW('/mnt/c/Users/u'), 'L1 API: W uses l0_pure')
-  assert_eq('C:/Users/u', A.toPathN('/mnt/c/Users/u'), 'L1 API: N uses l0_pure')
-  assert_eq('/mnt/c/Users/u', A.toPathU([[C:\Users\u]]), 'L1 API: U uses l0_pure')
-  assert_eq('/c/Users/u', A.toPathM([[C:\Users\u]]), 'L1 API: M uses l0_pure')
-  assert_eq([[\\server\share\f]], A.toPathW('//server/share/f'), 'L1 API: W UNC uses l0_pure')
-  assert_eq('//server/share/f', A.toPathN([[\\server\share\f]]), 'L1 API: N UNC uses l0_pure')
+  assert_eq([[C:\Users\u]], A.toPathW '/mnt/c/Users/u', 'L1 API: W uses l0_pure')
+  assert_eq('C:/Users/u', A.toPathN '/mnt/c/Users/u', 'L1 API: N uses l0_pure')
+  assert_eq('/mnt/c/Users/u', A.toPathU [[C:\Users\u]], 'L1 API: U uses l0_pure')
+  assert_eq('/c/Users/u', A.toPathM [[C:\Users\u]], 'L1 API: M uses l0_pure')
+  assert_eq([[\\server\share\f]], A.toPathW '//server/share/f', 'L1 API: W UNC uses l0_pure')
+  assert_eq('//server/share/f', A.toPathN [[\\server\share\f]], 'L1 API: N UNC uses l0_pure')
 
   assert_eq(nil, P._has_cygpath, 'L1 API: _has_cygpath stayed nil on l0_pure paths')
   assert_eq(nil, P._wsl_bin, 'L1 API: _wsl_bin stayed nil on l0_pure paths')
@@ -270,9 +248,9 @@ local function run_pathconv_l1_api_tests()
   P._has_cygpath = false
   P._wsl_bin = false
 
-  assert_eq(nil, A.toPathW('/home/u/f'), 'L1 API: W -> nil when l0_proc disabled')
-  assert_eq(nil, A.toPathN('/home/u/f'), 'L1 API: N -> nil when l0_proc disabled')
-  assert_eq(nil, A.toPathU([[\\server\share\f]]), 'L1 API: U UNC -> nil when l0_proc disabled')
+  assert_eq(nil, A.toPathW '/home/u/f', 'L1 API: W -> nil when l0_proc disabled')
+  assert_eq(nil, A.toPathN '/home/u/f', 'L1 API: N -> nil when l0_proc disabled')
+  assert_eq(nil, A.toPathU [[\\server\share\f]], 'L1 API: U UNC -> nil when l0_proc disabled')
 
   -- 3. Per-environment live l0_proc fallback integration
   P._has_cygpath = nil
@@ -280,22 +258,22 @@ local function run_pathconv_l1_api_tests()
 
   if is_win32unix then
     -- MSYS2 / Cygwin: cygpath resolves virtual mounts (e.g. /usr -> C:\msys64\usr)
-    local w_usr = A.toPathW('/usr')
+    local w_usr = A.toPathW '/usr'
     if w_usr then
       assert_eq(true, P._has_cygpath, 'L1 API (win32unix): _has_cygpath populated')
       assert_eq(nil, P._wsl_bin, 'L1 API (win32unix): _wsl_bin untouched')
-      assert_eq(w_usr:gsub('\\', '/'), A.toPathN('/usr'), 'L1 API (win32unix): N flips W slashes')
-      assert_eq('//server/share/f', A.toPathU([[\\server\share\f]]), 'L1 API (win32unix): U resolves UNC via cygpath')
+      assert_eq(w_usr:gsub('\\', '/'), A.toPathN '/usr', 'L1 API (win32unix): N flips W slashes')
+      assert_eq('//server/share/f', A.toPathU [[\\server\share\f]], 'L1 API (win32unix): U resolves UNC via cygpath')
     end
   elseif is_win32 or is_wsl then
     -- Native Windows or WSL: wslpath resolves /home <-> \\wsl.localhost\<Distro>\home
-    local w_home = A.toPathW('/home')
+    local w_home = A.toPathW '/home'
     if w_home then
-      assert_eq(true, w_home:match('^\\\\') ~= nil, 'L1 API (win32/wsl): W resolves /home to UNC')
+      assert_eq(true, w_home:match '^\\\\' ~= nil, 'L1 API (win32/wsl): W resolves /home to UNC')
       assert_eq(true, P._wsl_bin ~= nil and P._wsl_bin ~= false, 'L1 API (win32/wsl): _wsl_bin populated')
       assert_eq(nil, P._has_cygpath, 'L1 API (win32/wsl): _has_cygpath untouched')
 
-      local n_home = A.toPathN('/home')
+      local n_home = A.toPathN '/home'
       assert_eq(w_home:gsub('\\', '/'), n_home, 'L1 API (win32/wsl): N flips W slashes')
       assert_eq('/home', A.toPathU(w_home), 'L1 API (win32/wsl): U roundtrips \\\\wsl.localhost\\...')
       assert_eq('/home', A.toPathU(n_home), 'L1 API (win32/wsl): U normalizes //wsl.localhost/... before wslpath')

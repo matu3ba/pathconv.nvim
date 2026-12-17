@@ -25,7 +25,7 @@ M.toPathM = function(p)
   -- Convert valid drive paths (C:/foo -> /c/foo), rejecting drive-relative (C:foo) or
   -- invalid devices (DEV:/).
   u = u:gsub('^([a-zA-Z]):/', function(d) return '/' .. d:lower() .. '/' end)
-  if u:match('^[^/]+:') then return nil end
+  if u:match '^[^/]+:' then return nil end
   return u
 end
 
@@ -72,40 +72,35 @@ end
 M.toPathU = function(p)
   if not p or p == '' then return '' end
   -- 0. UNC paths (\\server\share or //server/share) -> require wslpath -u
-  if p:match('^[/\\][/\\]') then
-    return nil
-  end
+  if p:match '^[/\\][/\\]' then return nil end
 
   -- 1. Windows dos/drive paths (C:\foo, C:/foo, or bare C:)
-  local drive, rest = p:match('^([a-zA-Z]):[\\/](.*)')
+  local drive, rest = p:match '^([a-zA-Z]):[\\/](.*)'
   if not drive then
-    drive = p:match('^([a-zA-Z]):$')
+    drive = p:match '^([a-zA-Z]):$'
     rest = ''
   end
 
   -- 2. Drive-relative path (C:dir without slash) or invalid paths -> require wslpath -u
-  if not drive and p:match('^[^/\\]+:') then
-    return nil
-  end
+  if not drive and p:match '^[^/\\]+:' then return nil end
 
   -- 3. MSYS2/Git and WSL drive paths (/c/foo or bare /c)
   if not drive then
-    drive, rest = p:match('^/([a-zA-Z])/(.*)')
+    drive, rest = p:match '^/([a-zA-Z])/(.*)'
   end
   if not drive then
-    drive = p:match('^/([a-zA-Z])$')
+    drive = p:match '^/([a-zA-Z])$'
     rest = ''
   end
   -- return path
   if drive then
     local base = '/mnt/' .. drive:lower()
-    return (not rest or rest == '') and base or (base .. '/' .. rest:gsub('\\', '/'))
+    if not rest or rest == '' then return base end
+    return base .. '/' .. rest:gsub('\\', '/')
   end
 
   -- 4. Already a Unix/WSL path (/mnt/c/..., /home/u/f, or bare /)
-  if p:match('^/') then
-    return p
-  end
+  if p:match '^/' then return p end
 
   -- 5. Pure relative path (foo\bar -> foo/bar)
   return (p:gsub('\\', '/'))
@@ -134,28 +129,18 @@ end
 M.toPathW = function(p)
   if not p or p == '' then return '' end
   -- 0. UNC path: convert '/' to '\' and return ([\/]server[\/]... => \\server\...)
-  if p:match('^[/\\][/\\]') then
-    return (p:gsub('/', '\\'))
-  end
+  if p:match '^[/\\][/\\]' then return (p:gsub('/', '\\')) end
   -- 1. Windows dos/drive path: normalize slashes and return (C:/xx or C:\xx => C:\xx)
-  if p:match('^[A-Za-z]:[/\\]') then
-    return (p:gsub('/', '\\'))
-  end
+  if p:match '^[A-Za-z]:[/\\]' then return (p:gsub('/', '\\')) end
   -- All valid Windows drive paths handled.
   -- 2. Reject drive-relative paths (C:foo) and invalid ones (DEV:\foo).
-  if p:match('^[^/\\]+:') then
-    return nil
-  end
+  if p:match '^[^/\\]+:' then return nil end
   -- 3. MSYS2/cygwin or WSL path: direct conversion and return (/mnt/c/Users/,/d/code => C:\,D:\code)
   local norm = p:gsub('^/mnt/', '/')
-  local drive, rest = norm:match('^/([A-Za-z])/(.*)$')
-  if drive then
-    return drive:upper() .. ':\\' .. rest:gsub('/', '\\')
-  end
+  local drive, rest = norm:match '^/([A-Za-z])/(.*)$'
+  if drive and rest then return drive:upper() .. ':\\' .. rest:gsub('/', '\\') end
   -- 4. relative path: normalize (./relative, relative/ => .\relative, relative\)
-  if not p:match('^/') then
-    return (p:gsub('/', '\\'))
-  end
+  if not p:match '^/' then return (p:gsub('/', '\\')) end
   -- 5. not ^//, but matching ^/ => unixish path needing further mount path inspection
   return nil
 end

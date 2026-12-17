@@ -5,9 +5,7 @@ local M = {}
 ---@return string?
 local function exec(cmd)
   local r = vim.system(cmd, { text = true }):wait()
-  if r.code ~= 0 or not r.stdout or r.stdout == '' then
-    return nil
-  end
+  if r.code ~= 0 or not r.stdout or r.stdout == '' then return nil end
   return (r.stdout:gsub('[\r\n]+$', ''))
 end
 
@@ -19,9 +17,7 @@ M._has_cygpath = nil
 ---@return string?
 M.cygpath = function(flag, p)
   if not p or p == '' then return nil end
-  if M._has_cygpath == nil then
-    M._has_cygpath = vim.fn.executable 'cygpath' == 1
-  end
+  if M._has_cygpath == nil then M._has_cygpath = vim.fn.executable 'cygpath' == 1 end
   if not M._has_cygpath then return nil end
   return exec { 'cygpath', flag, p }
 end
@@ -48,9 +44,7 @@ M.wslpath = function(flag, p)
   cmd[#cmd + 1] = p
 
   local out = exec(cmd)
-  if out and flag == '-u' and #out > 1 then
-    out = out:gsub('/+$', '')
-  end
+  if out and flag == '-u' and #out > 1 then out = out:gsub('/+$', '') end
   return out
 end
 
